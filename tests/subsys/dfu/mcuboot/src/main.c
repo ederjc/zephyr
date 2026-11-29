@@ -22,6 +22,16 @@
 #define BOOT_MAGIC_VALUES {BOOT_MAGIC_VAL_W0, BOOT_MAGIC_VAL_W1,\
 			   BOOT_MAGIC_VAL_W2, BOOT_MAGIC_VAL_W3 }
 
+static off_t test_image_ok_offset(const struct flash_area *fa)
+{
+	return fa->fa_size - BOOT_MAGIC_ALIGN_SIZE - BOOT_MAX_ALIGN;
+}
+
+static off_t test_copy_done_offset(const struct flash_area *fa)
+{
+	return test_image_ok_offset(fa) - BOOT_MAX_ALIGN;
+}
+
 ZTEST(mcuboot_interface, test_bank_erase)
 {
 	const struct flash_area *fa;
@@ -58,15 +68,14 @@ ZTEST(mcuboot_interface, test_bank_erase)
 ZTEST(mcuboot_interface, test_request_upgrade)
 {
 	const struct flash_area *fa;
-	const uint32_t expectation[6] = {
-		0xffffffff,
-		0xffffffff,
+	const uint32_t magic[4] = {
 		BOOT_MAGIC_VAL_W0,
 		BOOT_MAGIC_VAL_W1,
 		BOOT_MAGIC_VAL_W2,
 		BOOT_MAGIC_VAL_W3
 	};
-	uint32_t readout[ARRAY_SIZE(expectation)];
+	uint32_t readout[ARRAY_SIZE(magic)];
+	uint8_t flag[BOOT_MAX_ALIGN];
 	int ret;
 
 	ret = flash_area_open(SLOT1_PARTITION_ID, &fa);
@@ -77,26 +86,24 @@ ZTEST(mcuboot_interface, test_request_upgrade)
 
 	zassert(boot_request_upgrade(false) == 0, "pass", "fail");
 
-	ret = flash_area_read(fa, fa->fa_size - sizeof(expectation),
-			      &readout, sizeof(readout));
+	ret = flash_area_read(fa, fa->fa_size - BOOT_MAGIC_SZ, readout, sizeof(readout));
 	zassert_true(ret == 0, "Read from flash");
-
-	zassert(memcmp(expectation, readout, sizeof(expectation)) == 0,
-		"pass", "fail");
+	zassert(memcmp(magic, readout, sizeof(magic)) == 0, "pass", "fail");
+	ret = flash_area_read(fa, test_image_ok_offset(fa), flag, sizeof(flag));
+	zassert_true(ret == 0, "Read image-ok flag from flash");
+	zassert_equal(flag[0], flash_area_erased_val(fa), "image-ok flag should be unset");
 
 	zassert(boot_erase_img_bank(SLOT1_PARTITION_ID) == 0,
 				    "pass", "fail");
 
 	zassert(boot_request_upgrade(true) == 0, "pass", "fail");
 
-	ret = flash_area_read(fa, fa->fa_size - sizeof(expectation),
-			      &readout, sizeof(readout));
+	ret = flash_area_read(fa, fa->fa_size - BOOT_MAGIC_SZ, readout, sizeof(readout));
 	zassert_true(ret == 0, "Read from flash");
-
-	zassert(memcmp(&expectation[2], &readout[2], sizeof(expectation) -
-		       2 * sizeof(expectation[0])) == 0, "pass", "fail");
-
-	zassert_equal(1, readout[0] & 0xff, "confirmation error");
+	zassert(memcmp(magic, readout, sizeof(magic)) == 0, "pass", "fail");
+	ret = flash_area_read(fa, test_image_ok_offset(fa), flag, sizeof(flag));
+	zassert_true(ret == 0, "Read image-ok flag from flash");
+	zassert_equal(flag[0], 1, "confirmation error");
 }
 
 ZTEST(mcuboot_interface, test_write_confirm)
@@ -131,13 +138,18 @@ ZTEST(mcuboot_interface, test_write_confirm)
 	zassert_true(ret == 0, "Read from flash");
 
 	if (memcmp(img_magic, readout, sizeof(img_magic)) != 0) {
-		ret = flash_area_write(fa, fa->fa_size - 16,
-				       img_magic, 16);
+		uint8_t magic_row[BOOT_MAGIC_ALIGN_SIZE];
+
+		memset(magic_row, flash_area_erased_val(fa), sizeof(magic_row));
+		memcpy(magic_row + sizeof(magic_row) - BOOT_MAGIC_SZ, img_magic,
+		       sizeof(img_magic));
+		ret = flash_area_write(fa, fa->fa_size - sizeof(magic_row),
+				       magic_row, sizeof(magic_row));
 		zassert_true(ret == 0, "Write to flash");
 	}
 
 	/* set copy-done flag */
-	ret = flash_area_write(fa, fa->fa_size - 32, &flag, sizeof(flag));
+	ret = flash_area_write(fa, test_copy_done_offset(fa), &flag, sizeof(flag));
 	zassert_true(ret == 0, "Write to flash");
 
 	/*
@@ -149,11 +161,19 @@ ZTEST(mcuboot_interface, test_write_confirm)
 	ret = boot_write_img_confirmed();
 	zassert(ret == 0, "pass", "fail (%d)", ret);
 
-	ret = flash_area_read(fa, fa->fa_size - 24, readout,
+	ret = flash_area_read(fa, test_image_ok_offset(fa), readout,
 			      sizeof(readout[0]));
 	zassert_true(ret == 0, "Read from flash");
 
 	zassert_equal(1, readout[0] & 0xff, "confirmation error");
+}
+
+ZTEST(mcuboot_interface, test_trailer_status_offset_uses_aligned_magic)
+{
+	const size_t area_size = 0x200000;
+	const ssize_t expected = area_size - BOOT_MAGIC_ALIGN_SIZE - BOOT_MAX_ALIGN * 2;
+
+	zassert_equal(boot_get_trailer_status_offset(area_size), expected);
 }
 
 ZTEST_SUITE(mcuboot_interface, NULL, NULL, NULL, NULL, NULL);
