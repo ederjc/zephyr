@@ -471,9 +471,7 @@ static cy_en_clklf_in_sources_t _get_clklf_source_from_ord(uint32_t dt_ord)
 }
 #endif
 
-#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(dpll_hp)) ||                                              \
-	DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_eco)) ||                                          \
-	DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco))
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(dpll_hp)) || DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_eco))
 __WEAK void cycfg_ClockStartupError(uint32_t error)
 {
 	(void)error; /* Suppress the compiler warning */
@@ -558,7 +556,11 @@ static inline void Cy_SysClk_WcoInit(void)
 	(void)Cy_GPIO_Pin_FastInit(CY_CFG_SYSCLK_WCO_OUT_PRT, CY_CFG_SYSCLK_WCO_OUT_PIN, 0x00U,
 				   0x00U, HSIOM_SEL_GPIO);
 	if (CY_SYSCLK_SUCCESS != Cy_SysClk_WcoEnable(1000000UL)) {
-		cycfg_ClockStartupError(CY_CFG_SYSCLK_WCO_ERROR);
+		/* A missing or failed crystal must not stop the boot. The WCO stays
+		 * off, CLK_LF falls back to the ILO and the WCO users check
+		 * Cy_SysClk_WcoOkay() themselves.
+		 */
+		Cy_SysClk_WcoDisable();
 	}
 }
 #endif /* DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco)) */
@@ -1036,7 +1038,16 @@ static int clock_control_infineon_cat1_init(const struct device *dev)
 
 #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_lf))
 	/* set ClkLf source (PILO, ILO, WCO) */
-	Cy_SysClk_ClkLfSetSource(_get_clklf_source_from_ord(GET_CLK_SOURCE_ORD(clk_lf)));
+	cy_en_clklf_in_sources_t clklf_source =
+		_get_clklf_source_from_ord(GET_CLK_SOURCE_ORD(clk_lf));
+
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco))
+	if (clklf_source == CY_SYSCLK_CLKLF_IN_WCO && !Cy_SysClk_WcoOkay()) {
+		Cy_SysClk_IloEnable();
+		clklf_source = CY_SYSCLK_CLKLF_IN_ILO;
+	}
+#endif
+	Cy_SysClk_ClkLfSetSource(clklf_source);
 #endif
 
 	return (int)rslt;
