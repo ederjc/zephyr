@@ -371,6 +371,14 @@
 			status = "disabled";
 		};
 
+		rtc0: rtc@40270000 {
+			compatible = "infineon,rtc";
+			reg = <0x40270000 0x10000>;
+			interrupts = <21 6>;
+			alarms-count = <2>;
+			status = "disabled";
+		};
+
 		counter0_0: counter@40380100 {
 			compatible = "infineon,counter";
 			reg = <0x40380100 0x40>;
