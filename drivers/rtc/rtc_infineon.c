@@ -100,8 +100,8 @@ static cy_stc_syspm_callback_t ifx_cat1_rtc_pm_cb = {
 
 #define IFX_CAT1_RTC_WAIT_ONE_MS() Cy_SysLib_Delay(ifx_cat1_rtc_retry_delay_ms)
 
-/* Internal macro to validate RTC year parameter */
-#define IFX_CAT1_RTC_VALID_CENTURY(year) ((year) >= IFX_CAT1_RTC_TM_YEAR_BASE)
+/* The century is kept in a 16-bit backup register field. */
+#define IFX_CAT1_RTC_YEAR_MAX UINT16_MAX
 
 #define MAX_IFX_CAT1_CAL (60)
 
@@ -302,28 +302,39 @@ static int ifx_cat1_rtc_init(const struct device *dev)
 static int ifx_cat1_rtc_set_time(const struct device *dev, const struct rtc_time *timeptr)
 {
 	struct ifx_cat1_rtc_data *data = dev->data;
-
-	uint32_t sec = timeptr->tm_sec;
-	uint32_t min = timeptr->tm_min;
-	uint32_t hour = timeptr->tm_hour;
-	uint32_t day = timeptr->tm_mday;
-	/* The addition of 1 here is to translate between internal ifx_cat1 code and the Zephyr
-	 * driver.
-	 */
-	uint32_t mon = timeptr->tm_mon + 1;
-	uint32_t year = timeptr->tm_year + IFX_CAT1_RTC_TM_YEAR_BASE;
-	uint32_t year2digit = year % 100;
-
 	cy_rslt_t rslt;
 	uint32_t retry = 0;
 	k_spinlock_key_t key;
 
-	if (!CY_RTC_IS_SEC_VALID(sec) || !CY_RTC_IS_MIN_VALID(min) || !CY_RTC_IS_HOUR_VALID(hour) ||
-	    !CY_RTC_IS_MONTH_VALID(mon) || !CY_RTC_IS_YEAR_SHORT_VALID(year2digit) ||
-	    !IFX_CAT1_RTC_VALID_CENTURY(year)) {
-
+	if (timeptr == NULL) {
 		return -EINVAL;
 	}
+
+	/* Check the signed fields before any conversion, see ifx_cat1_rtc_set_century(). */
+	if (timeptr->tm_sec < 0 || timeptr->tm_sec > CY_RTC_MAX_SEC_OR_MIN || timeptr->tm_min < 0 ||
+	    timeptr->tm_min > CY_RTC_MAX_SEC_OR_MIN || timeptr->tm_hour < 0 ||
+	    timeptr->tm_hour > CY_RTC_MAX_HOURS_24H || timeptr->tm_mon < 0 ||
+	    timeptr->tm_mon >= CY_RTC_MONTHS_PER_YEAR || timeptr->tm_year < 0 ||
+	    timeptr->tm_year > IFX_CAT1_RTC_YEAR_MAX - IFX_CAT1_RTC_TM_YEAR_BASE) {
+		return -EINVAL;
+	}
+
+	uint32_t sec = (uint32_t)timeptr->tm_sec;
+	uint32_t min = (uint32_t)timeptr->tm_min;
+	uint32_t hour = (uint32_t)timeptr->tm_hour;
+	/* The addition of 1 here is to translate between internal ifx_cat1 code and the Zephyr
+	 * driver.
+	 */
+	uint32_t mon = (uint32_t)timeptr->tm_mon + 1U;
+	uint32_t year = (uint32_t)timeptr->tm_year + IFX_CAT1_RTC_TM_YEAR_BASE;
+	uint32_t year2digit = year % 100U;
+
+	if (timeptr->tm_mday < 1 || (uint32_t)timeptr->tm_mday > Cy_RTC_DaysInMonth(mon, year)) {
+		return -EINVAL;
+	}
+
+	uint32_t day = (uint32_t)timeptr->tm_mday;
+
 	do {
 		if (retry != 0) {
 			IFX_CAT1_RTC_WAIT_ONE_MS();
@@ -333,7 +344,7 @@ static int ifx_cat1_rtc_set_time(const struct device *dev, const struct rtc_time
 
 		rslt = Cy_RTC_SetDateAndTimeDirect(sec, min, hour, day, mon, year2digit);
 		if (rslt == CY_RSLT_SUCCESS) {
-			ifx_cat1_rtc_set_century((uint16_t)(year) - (uint16_t)(year2digit));
+			ifx_cat1_rtc_set_century((uint16_t)(year - year2digit));
 		}
 
 		k_spin_unlock(&data->lock, key);
