@@ -9,5 +9,6 @@ toolchain:
 supported:
   - gpio
   - uart
+  - rtc
   - watchdog
 vendor: infineon

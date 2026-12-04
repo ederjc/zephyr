@@ -24,6 +24,7 @@
 		led0 = &user_led0;
 		sw0 = &user_bt;
 		watchdog0 = &watchdog0;
+		rtc = &rtc0;
 		pressure-sensor = &dps368;
 		accel0 = &bmi270;
 	};
@@ -51,6 +52,16 @@
 			zephyr,code = <INPUT_KEY_0>;
 		};
 	};
+};
+
+/* 32.768 kHz crystal on P0.0/P0.1; it keeps the RTC running in Hibernate. */
+&clk_wco {
+	status = "okay";
+};
+
+&clk_lf {
+	clocks = <&clk_wco>;
+	status = "okay";
 };
 
 &fll0 {
@@ -185,4 +196,9 @@ i2c0: &scb0 {
 
 &watchdog0 {
 	status = "okay";
+};
+
+&rtc0 {
+	status = "okay";
+	wakeup-source;
 };
