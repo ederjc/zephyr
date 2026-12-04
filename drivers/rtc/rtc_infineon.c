@@ -71,9 +71,21 @@ BUILD_ASSERT(IFX_CAT1_RTC_ALARMS_COUNT >= 1 && IFX_CAT1_RTC_ALARMS_COUNT <= 2,
 #endif
 #endif
 
+/* CLK_LF stops in Hibernate, so PSOC 6 clocks the RTC from the WCO directly
+ * when the board enables it.
+ */
+#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1A) && DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco))
+#define IFX_CAT1_RTC_CLK_WCO 1
+#else
+#define IFX_CAT1_RTC_CLK_WCO 0
+#endif
+
 /* With the wakeup-source property an RTC alarm also wakes the device from Hibernate. */
 #define IFX_CAT1_RTC_HIBERNATE_WAKEUP                                                              \
 	(IS_ENABLED(CONFIG_SOC_FAMILY_INFINEON_CAT1A) && DT_INST_PROP(0, wakeup_source))
+
+BUILD_ASSERT(!IFX_CAT1_RTC_HIBERNATE_WAKEUP || IFX_CAT1_RTC_CLK_WCO,
+	     "RTC wakeup from Hibernate needs the WCO (clk_wco)");
 
 #define IFX_CAT1_RTC_BREG_CENTURY_Pos 0UL
 #define IFX_CAT1_RTC_BREG_CENTURY_Msk 0x0000FFFFUL
@@ -97,6 +109,19 @@ static cy_stc_syspm_callback_t ifx_cat1_rtc_pm_cb = {
 	.callbackParams = &ifx_cat1_rtc_pm_cb_params,
 };
 #endif /* CONFIG_PM */
+
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+/* Rejects Hibernate entry while an RTC write is still being synchronized. */
+static cy_stc_syspm_callback_params_t ifx_cat1_rtc_hib_cb_params = {NULL, NULL};
+static cy_stc_syspm_callback_t ifx_cat1_rtc_hib_cb = {
+	.callback = &Cy_RTC_HibernateCallback,
+	.type = CY_SYSPM_HIBERNATE,
+	.callbackParams = &ifx_cat1_rtc_hib_cb_params,
+};
+
+/* Set at init once the RTC runs from the WCO, which keeps running in Hibernate. */
+static bool ifx_cat1_rtc_hibernate_wakeup;
+#endif
 
 #define IFX_CAT1_RTC_WAIT_ONE_MS() Cy_SysLib_Delay(ifx_cat1_rtc_retry_delay_ms)
 
@@ -258,7 +283,27 @@ static int ifx_cat1_rtc_init(const struct device *dev)
 	uint16_t state;
 	int ret = 0;
 
+#if IFX_CAT1_RTC_CLK_WCO
+	if (Cy_SysClk_WcoOkay()) {
+		Cy_SysClk_ClkBakSetSource(CY_SYSCLK_BAK_IN_WCO);
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+		ifx_cat1_rtc_hibernate_wakeup = true;
+#endif
+	} else {
+		LOG_WRN("WCO is not running, the RTC runs from CLK_LF and cannot wake from "
+			"Hibernate");
+		Cy_SysClk_ClkBakSetSource(CY_SYSCLK_BAK_IN_CLKLF);
+	}
+#else
 	Cy_SysClk_ClkBakSetSource(CY_SYSCLK_BAK_IN_CLKLF);
+#endif
+
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+	/* The callback list is RAM, so register it on every boot. */
+	if (!Cy_SysPm_RegisterCallback(&ifx_cat1_rtc_hib_cb)) {
+		ret = -EINVAL;
+	}
+#endif
 
 	/* The state and century fields share one backup register, so the whole
 	 * read-decide-write sequence has to be atomic.
@@ -553,6 +598,14 @@ static int ifx_cat1_alarm_set_time(const struct device *dev, uint16_t id, uint16
 		ifx_cat1_alarm_populate_cfg(&alarm_cfg, mask, timeptr);
 	}
 
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+	/* wakeup-source promises that the alarm also ends Hibernate. */
+	if (mask != 0 && !ifx_cat1_rtc_hibernate_wakeup) {
+		LOG_ERR("Alarm cannot wake from Hibernate without the WCO");
+		return -ENOTSUP;
+	}
+#endif
+
 	do {
 		if (retry != 0) {
 			IFX_CAT1_RTC_WAIT_ONE_MS();
@@ -561,36 +614,54 @@ static int ifx_cat1_alarm_set_time(const struct device *dev, uint16_t id, uint16
 		++retry;
 	} while (rslt == CY_RTC_INVALID_STATE && retry < ifx_cat1_rtc_max_retry);
 
-	if (rslt == CY_RTC_SUCCESS) {
-		uint32_t alarm_bit = ifx_cat1_rtc_alarm_intr_bit(id);
-		k_spinlock_key_t key = k_spin_lock(&data->lock);
-
-		data->alarm[id].mask = mask;
-		data->alarm[id].pending = false;
-
-		/* Drop any match latched by the previous configuration, otherwise it
-		 * fires as soon as the mask bit is set.
-		 */
-		Cy_RTC_ClearInterrupt(alarm_bit);
-
-		if (mask != 0) {
-			Cy_RTC_SetInterruptMask(Cy_RTC_GetInterruptMask() | alarm_bit);
-		} else {
-			Cy_RTC_SetInterruptMask(Cy_RTC_GetInterruptMask() & ~alarm_bit);
-		}
-
-#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
-		if ((Cy_RTC_GetInterruptMask() & (CY_RTC_INTR_ALARM1 | CY_RTC_INTR_ALARM2)) != 0) {
-			Cy_SysPm_SetHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
-		} else {
-			Cy_SysPm_ClearHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
-		}
-#endif
-
-		k_spin_unlock(&data->lock, key);
+	if (rslt != CY_RTC_SUCCESS) {
+		return -EIO;
 	}
 
-	return (rslt == CY_RTC_SUCCESS) ? 0 : -EIO;
+	/* The new alarm only applies once the backup domain has taken it over. */
+	retry = 0;
+	while (Cy_RTC_GetSyncStatus() == CY_RTC_BUSY && retry < ifx_cat1_rtc_max_retry) {
+		IFX_CAT1_RTC_WAIT_ONE_MS();
+		++retry;
+	}
+
+	int ret = 0;
+
+	if (Cy_RTC_GetSyncStatus() == CY_RTC_BUSY) {
+		/* Do not leave a partly synchronized alarm armed. */
+		LOG_ERR("Alarm %u was not synchronized to the backup domain", id);
+		mask = 0;
+		ret = -EIO;
+	}
+
+	uint32_t alarm_bit = ifx_cat1_rtc_alarm_intr_bit(id);
+	k_spinlock_key_t key = k_spin_lock(&data->lock);
+
+	data->alarm[id].mask = mask;
+	data->alarm[id].pending = false;
+
+	/* Drop any match latched by the previous configuration, otherwise it
+	 * fires as soon as the mask bit is set.
+	 */
+	Cy_RTC_ClearInterrupt(alarm_bit);
+
+	if (mask != 0) {
+		Cy_RTC_SetInterruptMask(Cy_RTC_GetInterruptMask() | alarm_bit);
+	} else {
+		Cy_RTC_SetInterruptMask(Cy_RTC_GetInterruptMask() & ~alarm_bit);
+	}
+
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+	if ((Cy_RTC_GetInterruptMask() & (CY_RTC_INTR_ALARM1 | CY_RTC_INTR_ALARM2)) != 0) {
+		Cy_SysPm_SetHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
+	} else {
+		Cy_SysPm_ClearHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
+	}
+#endif
+
+	k_spin_unlock(&data->lock, key);
+
+	return ret;
 }
 
 static int ifx_cat1_alarm_get_time(const struct device *dev, uint16_t id, uint16_t *mask,
