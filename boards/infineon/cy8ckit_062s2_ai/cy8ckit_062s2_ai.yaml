@@ -7,6 +7,7 @@ flash: 2048
 toolchain:
   - zephyr
 supported:
+  - bluetooth
   - gpio
   - uart
   - watchdog

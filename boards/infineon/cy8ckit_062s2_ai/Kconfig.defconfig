@@ -1,0 +1,21 @@
+# CY8CKIT-062S2-AI PSOC 6 AI Evaluation Kit configuration
+
+# Copyright (c) 2026 Infineon Technologies AG
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_CY8CKIT_062S2_AI
+
+if WIFI || BT
+
+# Select AIROC part and module
+choice AIROC_PART
+	default CYW43439
+endchoice
+
+choice CYW43439_MODULE
+	default CYW43439_MURATA_1YN
+endchoice
+
+endif # WIFI || BT
+
+endif # BOARD_CY8CKIT_062S2_AI

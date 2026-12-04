@@ -18,6 +18,7 @@
 		zephyr,shell-uart = &uart5;
 		zephyr,sram = &sram0;
 		zephyr,flash = &flash0;
+		zephyr,bt-hci = &bt_hci_uart;
 	};
 
 	aliases {
@@ -109,6 +110,10 @@
 	clock-div = <1>;
 };
 
+&gpio_prt3 {
+	status = "okay";
+};
+
 &gpio_prt5 {
 	status = "okay";
 };
@@ -132,6 +137,32 @@ uart1: &scb1 {
 	current-speed = <115200>;
 	pinctrl-0 = <&p10_0_scb1_uart_rx &p10_1_scb1_uart_tx>;
 	pinctrl-names = "default";
+};
+
+/* HCI UART to the Murata 1YN (CYW43439) Bluetooth controller */
+uart2: &scb2 {
+	compatible = "infineon,uart";
+	status = "okay";
+
+	/* The controller firmware's default HCI baud rate */
+	current-speed = <115200>;
+
+	pinctrl-0 = <&p3_1_scb2_uart_tx &p3_0_scb2_uart_rx &p3_2_scb2_uart_rts &p3_3_scb2_uart_cts>;
+	pinctrl-names = "default";
+
+	/* HCI H4 requires hardware flow control */
+	hw-flow-control;
+
+	bt_hci_uart: bt_hci_uart {
+		compatible = "zephyr,bt-hci-uart";
+
+		murata-1yn {
+			status = "okay";
+			compatible = "infineon,bt-hci-uart";
+			bt-reg-on-gpios = <&gpio_prt3 4 GPIO_ACTIVE_HIGH>;
+			fw-download-speed = <3000000>;
+		};
+	};
 };
 
 i2c0: &scb0 {
@@ -172,6 +203,22 @@ i2c0: &scb0 {
 };
 
 &p5_0_scb5_uart_rx {
+	input-enable;
+};
+
+&p3_1_scb2_uart_tx {
+	drive-push-pull;
+};
+
+&p3_0_scb2_uart_rx {
+	input-enable;
+};
+
+&p3_2_scb2_uart_rts {
+	drive-push-pull;
+};
+
+&p3_3_scb2_uart_cts {
 	input-enable;
 };
 
