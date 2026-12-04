@@ -302,36 +302,51 @@ static bool gpio_ifx_hibernate_pin(const GPIO_PRT_Type *base, gpio_pin_t pin, ui
 	return false;
 }
 
+/* Validate the whole request before the armed source is changed. */
 static int gpio_ifx_hibernate_wakeup_configure(GPIO_PRT_Type *base, gpio_pin_t pin,
 					       enum gpio_int_mode mode, enum gpio_int_trig trig)
 {
 	uint32_t low;
 	uint32_t high;
+	uint32_t source = 0U;
 
 	if (!gpio_ifx_hibernate_pin(base, pin, &low, &high)) {
+		return -ENOTSUP;
+	}
+
+	if (mode == GPIO_INT_MODE_LEVEL) {
+		switch (trig & ~GPIO_INT_WAKEUP) {
+		case GPIO_INT_TRIG_LOW:
+			source = low;
+			break;
+		case GPIO_INT_TRIG_HIGH:
+			source = high;
+			break;
+		default:
+			return -ENOTSUP;
+		}
+	} else if (mode != GPIO_INT_MODE_DISABLED) {
 		return -ENOTSUP;
 	}
 
 	/* Clearing the high-level source also resets the polarity bit. */
 	Cy_SysPm_ClearHibernateWakeupSource(high);
 
-	if (mode == GPIO_INT_MODE_DISABLED) {
-		return 0;
+	if (source != 0U) {
+		Cy_SysPm_SetHibernateWakeupSource(source);
 	}
 
-	if (mode != GPIO_INT_MODE_LEVEL) {
-		return -ENOTSUP;
-	}
+	return 0;
+}
 
-	switch (trig & ~GPIO_INT_WAKEUP) {
-	case GPIO_INT_TRIG_LOW:
-		Cy_SysPm_SetHibernateWakeupSource(low);
-		return 0;
-	case GPIO_INT_TRIG_HIGH:
-		Cy_SysPm_SetHibernateWakeupSource(high);
-		return 0;
-	default:
-		return -ENOTSUP;
+/* Any configuration without GPIO_INT_WAKEUP disarms the pin's Hibernate source. */
+static void gpio_ifx_hibernate_wakeup_disarm(const GPIO_PRT_Type *base, gpio_pin_t pin)
+{
+	uint32_t low;
+	uint32_t high;
+
+	if (gpio_ifx_hibernate_pin(base, pin, &low, &high)) {
+		Cy_SysPm_ClearHibernateWakeupSource(high);
 	}
 }
 #endif
@@ -351,6 +366,7 @@ static int gpio_ifx_pin_interrupt_configure(const struct device *dev, gpio_pin_t
 	if ((trig & GPIO_INT_WAKEUP) != 0) {
 		return gpio_ifx_hibernate_wakeup_configure(base, pin, mode, trig);
 	}
+	gpio_ifx_hibernate_wakeup_disarm(base, pin);
 #endif
 
 	if (mode == GPIO_INT_MODE_DISABLED) {
