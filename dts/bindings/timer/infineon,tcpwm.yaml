@@ -34,4 +34,6 @@ properties:
 
   index:
     type: int
-    description: Index of the TCPWM channel
+    description: |
+      Index of the TCPWM channel. Required on TCPWM v1 devices (e.g. PSOC 6),
+      where the PWM driver addresses the counter through the TCPWM block.
