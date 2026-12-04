@@ -425,7 +425,20 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
 		return 0;                                                                          \
 	}
 
+/*
+ * On TCPWM v1 SoCs, a legacy "infineon,counter" node can describe the same counter
+ * registers as the "infineon,tcpwm" parent of a PWM node. Only one driver may own a
+ * counter, so reject devicetrees that enable both.
+ */
 /* clang-format off */
+#define PWM_TCPWM_SHARES_COUNTER(node_id, parent) (DT_REG_ADDR(node_id) == DT_REG_ADDR(parent)) ||
+
+#define PWM_TCPWM_CHECK_SOLE_OWNER(n)                                                              \
+	BUILD_ASSERT(!(DT_FOREACH_STATUS_OKAY_VARGS(infineon_counter, PWM_TCPWM_SHARES_COUNTER,    \
+						    DT_INST_PARENT(n)) 0),                         \
+		     "TCPWM counter " DT_NODE_PATH(DT_INST_PARENT(n))                              \
+		     " is also enabled as an infineon,counter node");
+
 /*
  * Per-instance device instantiation macro.
  *
@@ -438,6 +451,7 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
  * the main init function otherwise.
  */
 #define INFINEON_TCPWM_PWM_INIT(n)                                                                 \
+	PWM_TCPWM_CHECK_SOLE_OWNER(n)                                                              \
 	IF_ENABLED(CONFIG_PWM_EVENT, (INFINEON_TCPWM_PWM_IRQ_INIT(n)))                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
                                                                                                    \
