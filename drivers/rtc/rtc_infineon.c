@@ -43,7 +43,11 @@ BUILD_ASSERT(IFX_CAT1_RTC_ALARMS_COUNT >= 1 && IFX_CAT1_RTC_ALARMS_COUNT <= 2,
 	(RTC_ALARM_TIME_MASK_SECOND | RTC_ALARM_TIME_MASK_MINUTE | RTC_ALARM_TIME_MASK_HOUR |      \
 	 RTC_ALARM_TIME_MASK_MONTHDAY | RTC_ALARM_TIME_MASK_MONTH | RTC_ALARM_TIME_MASK_WEEKDAY)
 
-#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1B)
+#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1A)
+#if defined(SRSS_BACKUP_NUM_BREG) && (SRSS_BACKUP_NUM_BREG > 0)
+#define IFX_CAT1_RTC_BREG (BACKUP->BREG[SRSS_BACKUP_NUM_BREG - 1])
+#endif
+#elif defined(CONFIG_SOC_FAMILY_INFINEON_CAT1B)
 #if defined(SRSS_BACKUP_NUM_BREG3) && (SRSS_BACKUP_NUM_BREG3 > 0)
 #define IFX_CAT1_RTC_BREG (BACKUP->BREG_SET3[SRSS_BACKUP_NUM_BREG3 - 1])
 #elif defined(SRSS_BACKUP_NUM_BREG2) && (SRSS_BACKUP_NUM_BREG2 > 0)
@@ -66,6 +70,10 @@ BUILD_ASSERT(IFX_CAT1_RTC_ALARMS_COUNT >= 1 && IFX_CAT1_RTC_ALARMS_COUNT <= 2,
 #define IFX_CAT1_RTC_BREG (SRSS->PWR_HIB_DATA[SRSS_NUM_HIBDATA - 1])
 #endif
 #endif
+
+/* With the wakeup-source property an RTC alarm also wakes the device from Hibernate. */
+#define IFX_CAT1_RTC_HIBERNATE_WAKEUP                                                              \
+	(IS_ENABLED(CONFIG_SOC_FAMILY_INFINEON_CAT1A) && DT_INST_PROP(0, wakeup_source))
 
 #define IFX_CAT1_RTC_BREG_CENTURY_Pos 0UL
 #define IFX_CAT1_RTC_BREG_CENTURY_Msk 0x0000FFFFUL
@@ -559,6 +567,14 @@ static int ifx_cat1_alarm_set_time(const struct device *dev, uint16_t id, uint16
 		} else {
 			Cy_RTC_SetInterruptMask(Cy_RTC_GetInterruptMask() & ~alarm_bit);
 		}
+
+#if IFX_CAT1_RTC_HIBERNATE_WAKEUP
+		if ((Cy_RTC_GetInterruptMask() & (CY_RTC_INTR_ALARM1 | CY_RTC_INTR_ALARM2)) != 0) {
+			Cy_SysPm_SetHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
+		} else {
+			Cy_SysPm_ClearHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM);
+		}
+#endif
 
 		k_spin_unlock(&data->lock, key);
 	}
