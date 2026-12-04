@@ -27,7 +27,7 @@
 
 struct ifx_peri_clock_data {
 	struct ifx_cat1_clock clock;
-	uint16_t divider;
+	uint32_t divider;
 	uint8_t frac_divider;
 	uint8_t div_type;
 };
@@ -128,7 +128,22 @@ static int ifx_cat1_peri_clock_init(const struct device *dev)
 	},
 #endif
 
+/* Largest division ratio of each divider type (CY_SYSCLK_DIV_8_BIT .. CY_SYSCLK_DIV_24_5_BIT). */
+#define PERI_CLOCK_DIV_MAX(type)                                                                   \
+	((type) == 0 ? 256U : (type) == 1 ? 65536U : (type) == 2 ? 65536U : 16777216U)
+
+#define PERI_CLOCK_DT_CHECK(n)                                                                     \
+	BUILD_ASSERT(DT_INST_PROP(n, div_type) <= 3, "invalid div-type");                          \
+	BUILD_ASSERT((DT_INST_PROP(n, clock_div) >= 1) &&                                          \
+			     (DT_INST_PROP(n, clock_div) <=                                        \
+			      PERI_CLOCK_DIV_MAX(DT_INST_PROP(n, div_type))),                      \
+		     "clock-div is out of range for the divider type");                            \
+	BUILD_ASSERT(DT_INST_PROP_OR(n, div_frac_value, 0) <=                                      \
+			     ((DT_INST_PROP(n, div_type) >= 2) ? 31 : 0),                          \
+		     "div-frac-value is out of range for the divider type");
+
 #define INFINEON_CAT1_PERI_CLOCK_INIT(n)                                                           \
+	PERI_CLOCK_DT_CHECK(n)                                                                     \
 	static struct ifx_peri_clock_data ifx_cat1_peri_clock##n##_data = {                        \
 		.div_type = DT_INST_PROP(n, div_type),                                             \
 		.divider = DT_INST_PROP(n, clock_div),                                             \
