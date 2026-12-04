@@ -21,6 +21,10 @@
 #include <cy_sysclk.h>
 #include <cy_systick.h>
 
+#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1A) && defined(CONFIG_USE_INFINEON_LEGACY_HAL)
+#include <cyhal_hwmgr.h>
+#endif
+
 struct ifx_peri_clock_data {
 	struct ifx_cat1_clock clock;
 	uint16_t divider;
@@ -62,6 +66,15 @@ static int ifx_cat1_peri_clock_init(const struct device *dev)
 #else
 	/* For PSOC4, clk_dst is simply 0 since we don't have instance/group fields */
 	clk_dst = 0;
+#endif
+
+#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1A) && defined(CONFIG_USE_INFINEON_LEGACY_HAL)
+	/* Legacy HAL drivers allocate free dividers at run time; claim this one first. */
+	const cyhal_resource_inst_t rsc = {CYHAL_RSC_CLOCK, data->clock.block, data->clock.channel};
+
+	if (cyhal_hwmgr_reserve(&rsc) != CY_RSLT_SUCCESS) {
+		return -EBUSY;
+	}
 #endif
 
 	/* Note: This function sets up the divider and enables it.  Each peripheral that needs to
