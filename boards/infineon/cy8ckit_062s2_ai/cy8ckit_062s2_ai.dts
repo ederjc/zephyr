@@ -109,13 +109,16 @@
 		pinmux = <DT_CAT1_PINMUX(10, 4, HSIOM_SEL_ACT_9)>;
 		drive-push-pull;
 	};
+
 	p10_5_audioss0_pdm_data: p10_5_audioss0_pdm_data {
 		pinmux = <DT_CAT1_PINMUX(10, 5, HSIOM_SEL_ACT_9)>;
 		input-enable;
 	};
+
 	p14_0_usb_dp: p14_0_usb_dp {
 		pinmux = <DT_CAT1_PINMUX(14, 0, HSIOM_SEL_GPIO)>;
 	};
+
 	p14_1_usb_dm: p14_1_usb_dm {
 		pinmux = <DT_CAT1_PINMUX(14, 1, HSIOM_SEL_GPIO)>;
 	};
