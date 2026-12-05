@@ -149,6 +149,12 @@ config USE_INFINEON_UART
 	  Enable Universal Asynchronous Receiver/Transmitter (UART) HAL module
 	  driver for Infineon devices
 
+config USE_INFINEON_USBFS
+	bool
+	select USE_INFINEON_DMA
+	help
+	  Enable the Infineon USBFS device PDL.
+
 config USE_INFINEON_PWM
 	bool
 	help

@@ -51,6 +51,14 @@ zephyr_library_sources_ifdef(CONFIG_USE_INFINEON_WDT      ${pdl_drv_dir}/source/
 zephyr_library_sources_ifdef(CONFIG_USE_INFINEON_LPCOMP   ${pdl_drv_dir}/source/cy_lpcomp.c)
 zephyr_library_sources_ifdef(CONFIG_USE_INFINEON_PDM_PCM ${pdl_drv_dir}/source/cy_pdm_pcm.c)
 
+if(CONFIG_USE_INFINEON_USBFS)
+  zephyr_library_sources(
+    ${pdl_drv_dir}/source/cy_usbfs_dev_drv.c
+    ${pdl_drv_dir}/source/cy_usbfs_dev_drv_io.c
+    ${pdl_drv_dir}/source/cy_usbfs_dev_drv_io_dma.c
+  )
+endif()
+
 if(CONFIG_USE_INFINEON_FLASH)
   zephyr_library_sources(${pdl_drv_dir}/source/cy_flash.c)
   zephyr_library_sources(${pdl_drv_dir}/source/cy_flash_v2.c)
