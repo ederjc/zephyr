@@ -34,19 +34,18 @@ properties:
   clock-div:
     type: int
     description: |
-      For non-fractional clock dividers (div-type: DIV_8_BIT, DIV_16_BIT)
-      Causes integer division of (divider value + 1), or division by 1 to 256
-      (8-bit divider) or 1 to 65536 (16-bit divider).
+      Integer division ratio applied to peri_clk, which is a divided version of
+      hf_clk[0]. This is the ratio, not the register encoding: the driver writes
+      clock-div - 1 to the divider register.
 
-      For fractional clock dividers (div-type: DIV_16_5_BIT, DIV_24_5_BIT):
-      The integer divider value. The source of the divider is peri_clk, which is a
-      divided version of hf_clk[0]. The divider value causes integer division of
-      (divider value + 1), or division by 1 to 65536 (16-bit divider) or 1 to 16777216
-      (24-bit divider).
+      Valid ratios are 1 to 256 (DIV_8_BIT), 1 to 65536 (DIV_16_BIT and
+      DIV_16_5_BIT) and 1 to 16777216 (DIV_24_5_BIT). Out-of-range values fail
+      the build.
 
   div-frac-value:
     type: int
     description: |
       The fraction part of the divider. The fractional divider can be 0-31, thus
       it divides the clock by 1/32 for each count. To divide the clock by 11/32nds
-      set this value to 11.
+      set this value to 11. Only fractional dividers (DIV_16_5_BIT, DIV_24_5_BIT)
+      accept a non-zero value.

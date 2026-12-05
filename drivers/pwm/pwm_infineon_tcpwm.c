@@ -16,7 +16,6 @@
 #include <zephyr/pm/device.h>
 
 #include <infineon_kconfig.h>
-#include <zephyr/drivers/timer/ifx_tcpwm.h>
 #include <zephyr/dt-bindings/pwm/pwm_ifx_tcpwm.h>
 #include <zephyr/drivers/clock_control/clock_control_ifx_cat1.h>
 
@@ -38,8 +37,32 @@
 
 LOG_MODULE_REGISTER(pwm_ifx_tcpwm, CONFIG_PWM_LOG_LEVEL);
 
+/*
+ * TCPWM v1 (e.g. PSOC 6) addresses a counter through its TCPWM block base and the
+ * counter number, and software commands are block-level registers. TCPWM v2 maps
+ * each counter to its own register set, which the PDL addresses with counter 0.
+ */
+#if defined(CY_IP_MXTCPWM_VERSION) && (CY_IP_MXTCPWM_VERSION == 1U)
+#define IFX_TCPWM_PWM_V1                 1
+#define IFX_TCPWM_PWM_BASE(config)       ((config)->reg_base)
+#define IFX_TCPWM_PWM_CNT(config)        ((config)->index)
+#define IFX_TCPWM_PWM_CTRL(config)       TCPWM_CNT_CTRL((config)->reg_base, (config)->index)
+#define IFX_TCPWM_PWM_CTRL_INVERT_Msk    TCPWM_CNT_CTRL_QUADRATURE_MODE_Msk
+#define IFX_TCPWM_PWM_STATUS_RUNNING_Msk TCPWM_CNT_STATUS_RUNNING_Msk
+#else
+#define IFX_TCPWM_PWM_BASE(config)       ((TCPWM_Type *)(config)->reg_base)
+#define IFX_TCPWM_PWM_CNT(config)        0U
+#define IFX_TCPWM_PWM_CTRL(config)       ((config)->reg_base->CTRL)
+#define IFX_TCPWM_PWM_CTRL_INVERT_Msk    TCPWM_GRP_CNT_V2_CTRL_QUAD_ENCODING_MODE_Msk
+#define IFX_TCPWM_PWM_STATUS_RUNNING_Msk TCPWM_GRP_CNT_V2_STATUS_RUNNING_Msk
+#endif
+
 struct ifx_tcpwm_pwm_config {
+#ifdef IFX_TCPWM_PWM_V1
+	TCPWM_Type *reg_base;
+#else
 	TCPWM_GRP_CNT_Type *reg_base;
+#endif
 	const struct pinctrl_dev_config *pcfg;
 	bool resolution_32_bits;
 	uint32_t tcpwm_index;
@@ -84,8 +107,11 @@ static int ifx_tcpwm_pwm_init(const struct device *dev)
 		.countInput = CY_TCPWM_INPUT_1,
 		.enableCompareSwap = true,
 		.enablePeriodSwap = true,
+#ifndef IFX_TCPWM_PWM_V1
 		.line_out_sel = CY_TCPWM_OUTPUT_PWM_SIGNAL,
-		.linecompl_out_sel = CY_TCPWM_OUTPUT_INVERTED_PWM_SIGNAL};
+		.linecompl_out_sel = CY_TCPWM_OUTPUT_INVERTED_PWM_SIGNAL,
+#endif
+	};
 
 	ret = pinctrl_apply_state(config->pcfg, PINCTRL_STATE_DEFAULT);
 	if (ret < 0) {
@@ -99,7 +125,8 @@ static int ifx_tcpwm_pwm_init(const struct device *dev)
 	}
 
 	/* Configure the TCPWM to be a PWM */
-	status = IFX_TCPWM_PWM_Init(config->reg_base, &pwm_config);
+	status = Cy_TCPWM_PWM_Init(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config),
+				   &pwm_config);
 	if (status != CY_TCPWM_SUCCESS) {
 		return -ENOTSUP;
 	}
@@ -118,7 +145,9 @@ static int ifx_tcpwm_pwm_set_cycles(const struct device *dev, uint32_t channel,
 	struct ifx_tcpwm_pwm_data *const data = dev->data;
 #endif /* CONFIG_PM_DEVICE */
 	uint32_t pwm_status;
+#ifndef IFX_TCPWM_PWM_V1
 	uint32_t ctrl_temp;
+#endif
 
 	if (!config->resolution_32_bits &&
 	    ((period_cycles > UINT16_MAX) || (pulse_cycles > UINT16_MAX))) {
@@ -131,26 +160,39 @@ static int ifx_tcpwm_pwm_set_cycles(const struct device *dev, uint32_t channel,
 		}
 		return -EINVAL;
 	}
+#ifdef IFX_TCPWM_PWM_V1
+	/* TCPWM v1 has no programmable output state for a disabled counter. */
+	if (((flags >> PWM_IFX_TCPWM_OUTPUT_POS) & PWM_IFX_TCPWM_OUTPUT_MASK) !=
+	    PWM_IFX_TCPWM_OUTPUT_HIGHZ) {
+		LOG_ERR("Disabled-output mode is not supported by TCPWM v1");
+		return -ENOTSUP;
+	}
+#endif
+
 	if ((flags & PWM_POLARITY_MASK) == PWM_POLARITY_INVERTED) {
-		config->reg_base->CTRL |= TCPWM_GRP_CNT_V2_CTRL_QUAD_ENCODING_MODE_Msk;
+		IFX_TCPWM_PWM_CTRL(config) |= IFX_TCPWM_PWM_CTRL_INVERT_Msk;
 	} else {
-		config->reg_base->CTRL &= ~TCPWM_GRP_CNT_V2_CTRL_QUAD_ENCODING_MODE_Msk;
+		IFX_TCPWM_PWM_CTRL(config) &= ~IFX_TCPWM_PWM_CTRL_INVERT_Msk;
 	}
 
+#ifndef IFX_TCPWM_PWM_V1
 	ctrl_temp = config->reg_base->CTRL & ~TCPWM_GRP_CNT_V2_CTRL_PWM_DISABLE_MODE_Msk;
 
 	config->reg_base->CTRL = ctrl_temp | _VAL2FLD(TCPWM_GRP_CNT_V2_CTRL_PWM_DISABLE_MODE,
 						      (flags & PWM_IFX_TCPWM_OUTPUT_MASK) >>
 							      PWM_IFX_TCPWM_OUTPUT_POS);
+#endif
 
 	/* If the PWM is not yet running, write the period and compare directly pwm won't start
 	 * correctly.
 	 */
-	pwm_status = IFX_TCPWM_PWM_GetStatus(config->reg_base);
-	if ((pwm_status & TCPWM_GRP_CNT_V2_STATUS_RUNNING_Msk) == 0) {
+	pwm_status = Cy_TCPWM_PWM_GetStatus(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config));
+	if ((pwm_status & IFX_TCPWM_PWM_STATUS_RUNNING_Msk) == 0) {
 		if ((period_cycles != 0) && (pulse_cycles != 0)) {
-			IFX_TCPWM_PWM_SetPeriod0(config->reg_base, period_cycles - 1);
-			IFX_TCPWM_PWM_SetCompare0Val(config->reg_base, pulse_cycles);
+			Cy_TCPWM_PWM_SetPeriod0(IFX_TCPWM_PWM_BASE(config),
+						IFX_TCPWM_PWM_CNT(config), period_cycles - 1);
+			Cy_TCPWM_PWM_SetCompare0Val(IFX_TCPWM_PWM_BASE(config),
+						    IFX_TCPWM_PWM_CNT(config), pulse_cycles);
 		}
 	}
 
@@ -159,26 +201,31 @@ static int ifx_tcpwm_pwm_set_cycles(const struct device *dev, uint32_t channel,
 	 * the zero duty cycle state instead.
 	 */
 	if (period_cycles == 0) {
-		IFX_TCPWM_PWM_SetPeriod1(config->reg_base, 0);
-		IFX_TCPWM_PWM_SetCompare0BufVal(config->reg_base, 0);
-		IFX_TCPWM_TriggerCaptureOrSwap_Single(config->reg_base);
+		Cy_TCPWM_PWM_SetPeriod1(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config), 0);
+		Cy_TCPWM_PWM_SetCompare0BufVal(IFX_TCPWM_PWM_BASE(config),
+					       IFX_TCPWM_PWM_CNT(config), 0);
+		Cy_TCPWM_TriggerCaptureOrSwap_Single(IFX_TCPWM_PWM_BASE(config),
+						     IFX_TCPWM_PWM_CNT(config));
 	} else {
 		/* Update period and compare values using buffer registers so the new values take
 		 * effect on the next TC event.  This prevents glitches in PWM output depending on
 		 * where in the PWM cycle the update occurs.
 		 */
-		IFX_TCPWM_PWM_SetPeriod1(config->reg_base, period_cycles - 1);
-		IFX_TCPWM_PWM_SetCompare0BufVal(config->reg_base, pulse_cycles);
+		Cy_TCPWM_PWM_SetPeriod1(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config),
+					period_cycles - 1);
+		Cy_TCPWM_PWM_SetCompare0BufVal(IFX_TCPWM_PWM_BASE(config),
+					       IFX_TCPWM_PWM_CNT(config), pulse_cycles);
 
 		/* Trigger the swap by writing to the SW trigger command register.
 		 */
-		IFX_TCPWM_TriggerCaptureOrSwap_Single(config->reg_base);
+		Cy_TCPWM_TriggerCaptureOrSwap_Single(IFX_TCPWM_PWM_BASE(config),
+						     IFX_TCPWM_PWM_CNT(config));
 	}
 	/* Enable the TCPWM for PWM mode of operation */
-	IFX_TCPWM_PWM_Enable(config->reg_base);
+	Cy_TCPWM_PWM_Enable(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config));
 
 	/* Start the TCPWM block */
-	IFX_TCPWM_TriggerStart_Single(config->reg_base);
+	Cy_TCPWM_TriggerStart_Single(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config));
 
 #ifdef CONFIG_PM_DEVICE
 	/* Cache the request so it can be replayed on resume after DS-RAM. */
@@ -211,8 +258,9 @@ static void ifx_tcpwm_pwm_isr(const struct device *dev)
 	struct ifx_tcpwm_pwm_data *data = dev->data;
 	uint32_t pending;
 
-	pending = IFX_TCPWM_GetInterruptStatusMasked(config->reg_base);
-	IFX_TCPWM_ClearInterrupt(config->reg_base, pending);
+	pending = Cy_TCPWM_GetInterruptStatusMasked(IFX_TCPWM_PWM_BASE(config),
+						    IFX_TCPWM_PWM_CNT(config));
+	Cy_TCPWM_ClearInterrupt(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config), pending);
 
 	if ((pending & CY_TCPWM_INT_ON_TC) != 0) {
 		pwm_fire_event_callbacks(&data->event_callbacks, dev, IFX_TCPWM_PWM_CH,
@@ -242,8 +290,8 @@ static void ifx_tcpwm_pwm_update_interrupts(const struct device *dev)
 		}
 	}
 
-	IFX_TCPWM_ClearInterrupt(config->reg_base, mask);
-	IFX_TCPWM_SetInterruptMask(config->reg_base, mask);
+	Cy_TCPWM_ClearInterrupt(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config), mask);
+	Cy_TCPWM_SetInterruptMask(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config), mask);
 }
 
 static int ifx_tcpwm_pwm_manage_event_callback(const struct device *dev,
@@ -275,10 +323,10 @@ static int ifx_tcpwm_pwm_pm_action(const struct device *dev, enum pm_device_acti
 	switch (action) {
 	case PM_DEVICE_ACTION_SUSPEND:
 		/* Clock gate the block; clock tree left untouched. */
-		IFX_TCPWM_PWM_Disable(config->reg_base);
+		Cy_TCPWM_PWM_Disable(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config));
 		break;
 	case PM_DEVICE_ACTION_RESUME:
-		IFX_TCPWM_PWM_Enable(config->reg_base);
+		Cy_TCPWM_PWM_Enable(IFX_TCPWM_PWM_BASE(config), IFX_TCPWM_PWM_CNT(config));
 		/* Restart the PWM if it was running before suspend. */
 		if (data->was_running) {
 			ret = ifx_tcpwm_pwm_set_cycles(dev, 0, data->last_period_cycles,
@@ -340,6 +388,21 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
 #endif
 
 /*
+ * Register base and counter number of the parent TCPWM counter node. TCPWM v1 uses
+ * the TCPWM block (grandparent node) and the counter's "index" property; TCPWM v2
+ * uses the counter's own registers.
+ */
+#ifdef IFX_TCPWM_PWM_V1
+#define PWM_TCPWM_REG_BASE(n) ((TCPWM_Type *)DT_REG_ADDR(DT_PARENT(DT_INST_PARENT(n))))
+#define PWM_TCPWM_CNT_NUM(n)  DT_PROP(DT_INST_PARENT(n), index)
+#else
+#define PWM_TCPWM_REG_BASE(n) ((TCPWM_GRP_CNT_Type *)DT_REG_ADDR(DT_INST_PARENT(n)))
+#define PWM_TCPWM_CNT_NUM(n)                                                                       \
+	((DT_REG_ADDR(DT_INST_PARENT(n)) - DT_REG_ADDR(DT_PARENT(DT_INST_PARENT(n)))) /            \
+	 DT_REG_SIZE(DT_INST_PARENT(n)))
+#endif
+
+/*
  * Per-instance wrapper init for PWM event support.
  *
  * IRQ_CONNECT requires compile-time constant arguments derived from the
@@ -362,7 +425,20 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
 		return 0;                                                                          \
 	}
 
+/*
+ * On TCPWM v1 SoCs, a legacy "infineon,counter" node can describe the same counter
+ * registers as the "infineon,tcpwm" parent of a PWM node. Only one driver may own a
+ * counter, so reject devicetrees that enable both.
+ */
 /* clang-format off */
+#define PWM_TCPWM_SHARES_COUNTER(node_id, parent) (DT_REG_ADDR(node_id) == DT_REG_ADDR(parent)) ||
+
+#define PWM_TCPWM_CHECK_SOLE_OWNER(n)                                                              \
+	BUILD_ASSERT(!(DT_FOREACH_STATUS_OKAY_VARGS(infineon_counter, PWM_TCPWM_SHARES_COUNTER,    \
+						    DT_INST_PARENT(n)) 0),                         \
+		     "TCPWM counter " DT_NODE_PATH(DT_INST_PARENT(n))                              \
+		     " is also enabled as an infineon,counter node");
+
 /*
  * Per-instance device instantiation macro.
  *
@@ -375,6 +451,7 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
  * the main init function otherwise.
  */
 #define INFINEON_TCPWM_PWM_INIT(n)                                                                 \
+	PWM_TCPWM_CHECK_SOLE_OWNER(n)                                                              \
 	IF_ENABLED(CONFIG_PWM_EVENT, (INFINEON_TCPWM_PWM_IRQ_INIT(n)))                             \
 	PINCTRL_DT_INST_DEFINE(n);                                                                 \
                                                                                                    \
@@ -383,16 +460,12 @@ static DEVICE_API(pwm, ifx_tcpwm_pwm_api) = {
 	static struct ifx_tcpwm_pwm_data ifx_tcpwm_pwm##n##_data = {PWM_PERI_CLOCK_INIT(n)};       \
                                                                                                    \
 	static const struct ifx_tcpwm_pwm_config pwm_tcpwm_config_##n = {                          \
-		.reg_base = (TCPWM_GRP_CNT_Type *)DT_REG_ADDR(DT_INST_PARENT(n)),                  \
-		.tcpwm_index = (DT_REG_ADDR(DT_INST_PARENT(n)) -                                   \
-				DT_REG_ADDR(DT_PARENT(DT_INST_PARENT(n)))) /                       \
-			       DT_REG_SIZE(DT_INST_PARENT(n)),                                     \
+		.reg_base = PWM_TCPWM_REG_BASE(n),                                                 \
+		.tcpwm_index = PWM_TCPWM_CNT_NUM(n),                                               \
 		.pcfg = PINCTRL_DT_INST_DEV_CONFIG_GET(n),                                         \
 		.resolution_32_bits =                                                              \
 			(DT_PROP(DT_INST_PARENT(n), resolution) == 32) ? true : false,             \
-		.index = (DT_REG_ADDR(DT_INST_PARENT(n)) -                                         \
-			  DT_REG_ADDR(DT_PARENT(DT_INST_PARENT(n)))) /                             \
-			 DT_REG_SIZE(DT_INST_PARENT(n)),                                           \
+		.index = PWM_TCPWM_CNT_NUM(n),                                                     \
 		.clk_dst = DT_PROP(DT_INST_PARENT(n), clk_dst),                                    \
 	};                                                                                         \
                                                                                                    \

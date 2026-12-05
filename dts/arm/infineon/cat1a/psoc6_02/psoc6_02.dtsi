@@ -8,6 +8,12 @@
 #include <freq.h>
 #include <mem.h>
 
+/* Peripheral clock divider types, see cy_en_divider_types_t */
+#define DIV_8_BIT    0
+#define DIV_16_BIT   1
+#define DIV_16_5_BIT 2
+#define DIV_24_5_BIT 3
+
 / {
 	cpus {
 		#address-cells = <1>;
@@ -627,6 +633,530 @@
 			status = "disabled";
 		};
 
+		tcpwm0: tcpwm0@40380000 {
+			reg = <0x40380000 0x10000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			tcpwm0_0: tcpwm0_0@40380100 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380100 0x40>;
+				interrupts = <123 6>;
+				resolution = <32>;
+				index = <0>;
+				clk-dst = <0xf>; /* PCLK_TCPWM0_CLOCKS0 */
+				status = "disabled";
+
+				pwm0_0: pwm0_0 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_1: tcpwm0_1@40380140 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380140 0x40>;
+				interrupts = <124 6>;
+				resolution = <32>;
+				index = <1>;
+				clk-dst = <0x10>; /* PCLK_TCPWM0_CLOCKS1 */
+				status = "disabled";
+
+				pwm0_1: pwm0_1 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_2: tcpwm0_2@40380180 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380180 0x40>;
+				interrupts = <125 6>;
+				resolution = <32>;
+				index = <2>;
+				clk-dst = <0x11>; /* PCLK_TCPWM0_CLOCKS2 */
+				status = "disabled";
+
+				pwm0_2: pwm0_2 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_3: tcpwm0_3@403801c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403801c0 0x40>;
+				interrupts = <126 6>;
+				resolution = <32>;
+				index = <3>;
+				clk-dst = <0x12>; /* PCLK_TCPWM0_CLOCKS3 */
+				status = "disabled";
+
+				pwm0_3: pwm0_3 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_4: tcpwm0_4@40380200 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380200 0x40>;
+				interrupts = <127 6>;
+				resolution = <32>;
+				index = <4>;
+				clk-dst = <0x13>; /* PCLK_TCPWM0_CLOCKS4 */
+				status = "disabled";
+
+				pwm0_4: pwm0_4 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_5: tcpwm0_5@40380240 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380240 0x40>;
+				interrupts = <128 6>;
+				resolution = <32>;
+				index = <5>;
+				clk-dst = <0x14>; /* PCLK_TCPWM0_CLOCKS5 */
+				status = "disabled";
+
+				pwm0_5: pwm0_5 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_6: tcpwm0_6@40380280 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40380280 0x40>;
+				interrupts = <129 6>;
+				resolution = <32>;
+				index = <6>;
+				clk-dst = <0x15>; /* PCLK_TCPWM0_CLOCKS6 */
+				status = "disabled";
+
+				pwm0_6: pwm0_6 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm0_7: tcpwm0_7@403802c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403802c0 0x40>;
+				interrupts = <130 6>;
+				resolution = <32>;
+				index = <7>;
+				clk-dst = <0x16>; /* PCLK_TCPWM0_CLOCKS7 */
+				status = "disabled";
+
+				pwm0_7: pwm0_7 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+		};
+
+		tcpwm1: tcpwm1@40390000 {
+			reg = <0x40390000 0x10000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			tcpwm1_0: tcpwm1_0@40390100 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390100 0x40>;
+				interrupts = <131 6>;
+				resolution = <16>;
+				index = <0>;
+				clk-dst = <0x17>; /* PCLK_TCPWM1_CLOCKS0 */
+				status = "disabled";
+
+				pwm1_0: pwm1_0 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_1: tcpwm1_1@40390140 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390140 0x40>;
+				interrupts = <132 6>;
+				resolution = <16>;
+				index = <1>;
+				clk-dst = <0x18>; /* PCLK_TCPWM1_CLOCKS1 */
+				status = "disabled";
+
+				pwm1_1: pwm1_1 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_2: tcpwm1_2@40390180 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390180 0x40>;
+				interrupts = <133 6>;
+				resolution = <16>;
+				index = <2>;
+				clk-dst = <0x19>; /* PCLK_TCPWM1_CLOCKS2 */
+				status = "disabled";
+
+				pwm1_2: pwm1_2 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_3: tcpwm1_3@403901c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403901c0 0x40>;
+				interrupts = <134 6>;
+				resolution = <16>;
+				index = <3>;
+				clk-dst = <0x1a>; /* PCLK_TCPWM1_CLOCKS3 */
+				status = "disabled";
+
+				pwm1_3: pwm1_3 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_4: tcpwm1_4@40390200 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390200 0x40>;
+				interrupts = <135 6>;
+				resolution = <16>;
+				index = <4>;
+				clk-dst = <0x1b>; /* PCLK_TCPWM1_CLOCKS4 */
+				status = "disabled";
+
+				pwm1_4: pwm1_4 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_5: tcpwm1_5@40390240 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390240 0x40>;
+				interrupts = <136 6>;
+				resolution = <16>;
+				index = <5>;
+				clk-dst = <0x1c>; /* PCLK_TCPWM1_CLOCKS5 */
+				status = "disabled";
+
+				pwm1_5: pwm1_5 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_6: tcpwm1_6@40390280 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390280 0x40>;
+				interrupts = <137 6>;
+				resolution = <16>;
+				index = <6>;
+				clk-dst = <0x1d>; /* PCLK_TCPWM1_CLOCKS6 */
+				status = "disabled";
+
+				pwm1_6: pwm1_6 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_7: tcpwm1_7@403902c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403902c0 0x40>;
+				interrupts = <138 6>;
+				resolution = <16>;
+				index = <7>;
+				clk-dst = <0x1e>; /* PCLK_TCPWM1_CLOCKS7 */
+				status = "disabled";
+
+				pwm1_7: pwm1_7 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_8: tcpwm1_8@40390300 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390300 0x40>;
+				interrupts = <139 6>;
+				resolution = <16>;
+				index = <8>;
+				clk-dst = <0x1f>; /* PCLK_TCPWM1_CLOCKS8 */
+				status = "disabled";
+
+				pwm1_8: pwm1_8 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_9: tcpwm1_9@40390340 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390340 0x40>;
+				interrupts = <140 6>;
+				resolution = <16>;
+				index = <9>;
+				clk-dst = <0x20>; /* PCLK_TCPWM1_CLOCKS9 */
+				status = "disabled";
+
+				pwm1_9: pwm1_9 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_10: tcpwm1_10@40390380 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390380 0x40>;
+				interrupts = <141 6>;
+				resolution = <16>;
+				index = <10>;
+				clk-dst = <0x21>; /* PCLK_TCPWM1_CLOCKS10 */
+				status = "disabled";
+
+				pwm1_10: pwm1_10 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_11: tcpwm1_11@403903c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403903c0 0x40>;
+				interrupts = <142 6>;
+				resolution = <16>;
+				index = <11>;
+				clk-dst = <0x22>; /* PCLK_TCPWM1_CLOCKS11 */
+				status = "disabled";
+
+				pwm1_11: pwm1_11 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_12: tcpwm1_12@40390400 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390400 0x40>;
+				interrupts = <143 6>;
+				resolution = <16>;
+				index = <12>;
+				clk-dst = <0x23>; /* PCLK_TCPWM1_CLOCKS12 */
+				status = "disabled";
+
+				pwm1_12: pwm1_12 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_13: tcpwm1_13@40390440 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390440 0x40>;
+				interrupts = <144 6>;
+				resolution = <16>;
+				index = <13>;
+				clk-dst = <0x24>; /* PCLK_TCPWM1_CLOCKS13 */
+				status = "disabled";
+
+				pwm1_13: pwm1_13 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_14: tcpwm1_14@40390480 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390480 0x40>;
+				interrupts = <145 6>;
+				resolution = <16>;
+				index = <14>;
+				clk-dst = <0x25>; /* PCLK_TCPWM1_CLOCKS14 */
+				status = "disabled";
+
+				pwm1_14: pwm1_14 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_15: tcpwm1_15@403904c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403904c0 0x40>;
+				interrupts = <146 6>;
+				resolution = <16>;
+				index = <15>;
+				clk-dst = <0x26>; /* PCLK_TCPWM1_CLOCKS15 */
+				status = "disabled";
+
+				pwm1_15: pwm1_15 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_16: tcpwm1_16@40390500 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390500 0x40>;
+				interrupts = <147 6>;
+				resolution = <16>;
+				index = <16>;
+				clk-dst = <0x27>; /* PCLK_TCPWM1_CLOCKS16 */
+				status = "disabled";
+
+				pwm1_16: pwm1_16 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_17: tcpwm1_17@40390540 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390540 0x40>;
+				interrupts = <148 6>;
+				resolution = <16>;
+				index = <17>;
+				clk-dst = <0x28>; /* PCLK_TCPWM1_CLOCKS17 */
+				status = "disabled";
+
+				pwm1_17: pwm1_17 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_18: tcpwm1_18@40390580 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390580 0x40>;
+				interrupts = <149 6>;
+				resolution = <16>;
+				index = <18>;
+				clk-dst = <0x29>; /* PCLK_TCPWM1_CLOCKS18 */
+				status = "disabled";
+
+				pwm1_18: pwm1_18 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_19: tcpwm1_19@403905c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403905c0 0x40>;
+				interrupts = <150 6>;
+				resolution = <16>;
+				index = <19>;
+				clk-dst = <0x2a>; /* PCLK_TCPWM1_CLOCKS19 */
+				status = "disabled";
+
+				pwm1_19: pwm1_19 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_20: tcpwm1_20@40390600 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390600 0x40>;
+				interrupts = <151 6>;
+				resolution = <16>;
+				index = <20>;
+				clk-dst = <0x2b>; /* PCLK_TCPWM1_CLOCKS20 */
+				status = "disabled";
+
+				pwm1_20: pwm1_20 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_21: tcpwm1_21@40390640 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390640 0x40>;
+				interrupts = <152 6>;
+				resolution = <16>;
+				index = <21>;
+				clk-dst = <0x2c>; /* PCLK_TCPWM1_CLOCKS21 */
+				status = "disabled";
+
+				pwm1_21: pwm1_21 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_22: tcpwm1_22@40390680 {
+				compatible = "infineon,tcpwm";
+				reg = <0x40390680 0x40>;
+				interrupts = <153 6>;
+				resolution = <16>;
+				index = <22>;
+				clk-dst = <0x2d>; /* PCLK_TCPWM1_CLOCKS22 */
+				status = "disabled";
+
+				pwm1_22: pwm1_22 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+
+			tcpwm1_23: tcpwm1_23@403906c0 {
+				compatible = "infineon,tcpwm";
+				reg = <0x403906c0 0x40>;
+				interrupts = <154 6>;
+				resolution = <16>;
+				index = <23>;
+				clk-dst = <0x2e>; /* PCLK_TCPWM1_CLOCKS23 */
+				status = "disabled";
+
+				pwm1_23: pwm1_23 {
+					compatible = "infineon,tcpwm-pwm";
+					#pwm-cells = <3>;
+					status = "disabled";
+				};
+			};
+		};
+
 		sdhc0: sdhc@40460000 {
 			compatible = "infineon,sdhc-sdio";
 			reg = <0x40460000 0x2000>;
@@ -705,6 +1235,272 @@
 				     <111 6>,  /* CH26 */
 				     <112 6>,  /* CH27 */
 				     <113 6>;  /* CH28 */
+			status = "disabled";
+		};
+	};
+};
+
+/ {
+	/* Peripheral clock dividers, all sourced from clk_peri */
+	peri0: peri0 {
+		peri0_group0_8bit_0: peri0_group0_8bit_0 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <0>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_1: peri0_group0_8bit_1 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <1>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_2: peri0_group0_8bit_2 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <2>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_3: peri0_group0_8bit_3 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <3>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_4: peri0_group0_8bit_4 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <4>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_5: peri0_group0_8bit_5 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <5>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_6: peri0_group0_8bit_6 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <6>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_8bit_7: peri0_group0_8bit_7 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_8_BIT>;
+			channel = <7>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_0: peri0_group0_16bit_0 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <0>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_1: peri0_group0_16bit_1 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <1>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_2: peri0_group0_16bit_2 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <2>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_3: peri0_group0_16bit_3 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <3>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_4: peri0_group0_16bit_4 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <4>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_5: peri0_group0_16bit_5 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <5>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_6: peri0_group0_16bit_6 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <6>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_7: peri0_group0_16bit_7 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <7>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_8: peri0_group0_16bit_8 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <8>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_9: peri0_group0_16bit_9 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <9>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_10: peri0_group0_16bit_10 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <10>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_11: peri0_group0_16bit_11 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <11>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_12: peri0_group0_16bit_12 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <12>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_13: peri0_group0_16bit_13 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <13>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_14: peri0_group0_16bit_14 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <14>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16bit_15: peri0_group0_16bit_15 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_BIT>;
+			channel = <15>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16_5bit_0: peri0_group0_16_5bit_0 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_5_BIT>;
+			channel = <0>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16_5bit_1: peri0_group0_16_5bit_1 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_5_BIT>;
+			channel = <1>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16_5bit_2: peri0_group0_16_5bit_2 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_5_BIT>;
+			channel = <2>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_16_5bit_3: peri0_group0_16_5bit_3 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_16_5_BIT>;
+			channel = <3>;
+			clock-div = <1>;
+			status = "disabled";
+		};
+
+		peri0_group0_24_5bit_0: peri0_group0_24_5bit_0 {
+			#clock-cells = <0>;
+			compatible = "infineon,peri-div";
+			div-type = <DIV_24_5_BIT>;
+			channel = <0>;
+			clock-div = <1>;
 			status = "disabled";
 		};
 	};
