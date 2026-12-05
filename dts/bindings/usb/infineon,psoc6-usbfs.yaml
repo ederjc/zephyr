@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: Copyright The Zephyr Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+description: Infineon PSoC 6 USB full-speed device controller
+
+compatible: "infineon,psoc6-usbfs"
+
+include:
+  - usb-controller.yaml
+  - pinctrl-device.yaml
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  interrupt-names:
+    required: true
+
+  clocks:
+    required: true
+    description: USB HF3 clock and the low-frequency bus-reset clock.
+
+  clock-names:
+    required: true
+    description: Must contain "usb" and "bus-reset" in clock order.

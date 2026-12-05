@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Copyright The Zephyr Project Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig UDC_INFINEON_USBFS
+	bool "Infineon PSoC 6 USBFS device controller"
+	default y
+	depends on MULTITHREADING && DT_HAS_INFINEON_PSOC6_USBFS_ENABLED
+	select PINCTRL
+	select EVENTS
+	select USE_INFINEON_USBFS
+	help
+	  Enable the USBFS device controller driver for Infineon PSoC 6.
+	  It supports full-speed control, bulk, and interrupt transfers with four
+	  IN and four OUT endpoints. High-speed operation, remote wakeup, and VBUS
+	  detection are not supported.
+
+if UDC_INFINEON_USBFS
+
+config UDC_INFINEON_USBFS_STACK_SIZE
+	int "USBFS controller thread stack size"
+	default 768
+	help
+	  Stack size for the USBFS controller event thread.
+
+config UDC_INFINEON_USBFS_THREAD_PRIORITY
+	int "USBFS controller thread priority"
+	default 8
+	help
+	  Priority for the USBFS controller event thread.
+
+endif # UDC_INFINEON_USBFS

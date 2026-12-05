@@ -10,6 +10,7 @@ on:
       - unlabeled
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:

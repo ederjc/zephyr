@@ -18,6 +18,16 @@ Requirements
 This project requires an USB device driver, which is available for multiple
 boards supported in Zephyr.
 
+The Infineon CY8CKIT-062S2-AI board uses its USBFS device controller and
+configures the required 48 MHz HF3 and bus-reset clocks in its board definition.
+Build for this board with:
+
+.. zephyr-app-commands::
+   :zephyr-app: samples/subsys/usb/cdc_acm
+   :board: cy8ckit_062s2_ai
+   :goals: build
+   :compact:
+
 Building and Running
 ********************
 
