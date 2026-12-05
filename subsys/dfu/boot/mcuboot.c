@@ -507,7 +507,7 @@ int boot_erase_img_bank(uint8_t area_id)
 
 ssize_t boot_get_trailer_status_offset(size_t area_size)
 {
-	return (ssize_t)area_size - BOOT_MAGIC_SZ - BOOT_MAX_ALIGN * 2;
+	return (ssize_t)area_size - BOOT_MAGIC_ALIGN_SIZE - BOOT_MAX_ALIGN * 2;
 }
 
 ssize_t boot_get_area_trailer_status_offset(uint8_t area_id)
