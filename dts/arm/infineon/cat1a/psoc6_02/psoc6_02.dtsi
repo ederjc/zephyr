@@ -15,6 +15,14 @@
 #define DIV_24_5_BIT 3
 
 / {
+	clocks {
+		pll1: pll1 {
+			#clock-cells = <0>;
+			compatible = "fixed-clock";
+			status = "disabled";
+		};
+	};
+
 	cpus {
 		#address-cells = <1>;
 		#size-cells = <0>;
@@ -1163,6 +1171,17 @@
 					status = "disabled";
 				};
 			};
+		};
+
+		usbfs0: usb@403f0000 {
+			compatible = "infineon,psoc6-usbfs";
+			reg = <0x403f0000 0x10000>;
+			interrupts = <161 6>, <162 6>, <163 6>;
+			interrupt-names = "high", "medium", "low";
+			clocks = <&clk_hf3>, <&peri0_group0_16bit_0>;
+			clock-names = "usb", "bus-reset";
+			maximum-speed = "full-speed";
+			status = "disabled";
 		};
 
 		sdhc0: sdhc@40460000 {
