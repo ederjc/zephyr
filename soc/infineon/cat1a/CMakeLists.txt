@@ -4,6 +4,7 @@
 if(CONFIG_SOC_FAMILY_PSOC6)
   zephyr_include_directories(common)
   zephyr_sources(common/soc.c)
+  zephyr_sources_ifdef(CONFIG_POWEROFF common/poweroff.c)
 
   # Add sections
   zephyr_linker_sources(NOINIT common/noinit.ld)

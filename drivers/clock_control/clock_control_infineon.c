@@ -536,17 +536,31 @@ static inline void Cy_SysClk_PiloInit(void)
 #endif /* DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_pilo)) */
 
 #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco))
+#if defined(CONFIG_SOC_FAMILY_INFINEON_CAT1A)
+/* PSOC 6 has its WCO_IN/WCO_OUT pads on P0.0/P0.1. */
+#define CY_CFG_SYSCLK_WCO_IN_PRT  GPIO_PRT0
+#define CY_CFG_SYSCLK_WCO_IN_PIN  0U
+#define CY_CFG_SYSCLK_WCO_OUT_PRT GPIO_PRT0
+#define CY_CFG_SYSCLK_WCO_OUT_PIN 1U
+#else
 #define CY_CFG_SYSCLK_WCO_IN_PRT  GPIO_PRT5
 #define CY_CFG_SYSCLK_WCO_IN_PIN  0U
 #define CY_CFG_SYSCLK_WCO_OUT_PRT GPIO_PRT5
 #define CY_CFG_SYSCLK_WCO_OUT_PIN 1U
+#endif
 
 static inline void Cy_SysClk_WcoInit(void)
 {
-	(void)Cy_GPIO_Pin_FastInit(GPIO_PRT5, 0U, 0x00U, 0x00U, HSIOM_SEL_GPIO);
-	(void)Cy_GPIO_Pin_FastInit(GPIO_PRT5, 1U, 0x00U, 0x00U, HSIOM_SEL_GPIO);
+	(void)Cy_GPIO_Pin_FastInit(CY_CFG_SYSCLK_WCO_IN_PRT, CY_CFG_SYSCLK_WCO_IN_PIN, 0x00U, 0x00U,
+				   HSIOM_SEL_GPIO);
+	(void)Cy_GPIO_Pin_FastInit(CY_CFG_SYSCLK_WCO_OUT_PRT, CY_CFG_SYSCLK_WCO_OUT_PIN, 0x00U,
+				   0x00U, HSIOM_SEL_GPIO);
 	if (CY_SYSCLK_SUCCESS != Cy_SysClk_WcoEnable(1000000UL)) {
-		cycfg_ClockStartupError(CY_CFG_SYSCLK_WCO_ERROR);
+		/* A missing or failed crystal must not stop the boot. The WCO stays
+		 * off, CLK_LF falls back to the ILO and the WCO users check
+		 * Cy_SysClk_WcoOkay() themselves.
+		 */
+		Cy_SysClk_WcoDisable();
 	}
 }
 #endif /* DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco)) */
@@ -1038,7 +1052,16 @@ static int clock_control_infineon_cat1_init(const struct device *dev)
 
 #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_lf))
 	/* set ClkLf source (PILO, ILO, WCO) */
-	Cy_SysClk_ClkLfSetSource(_get_clklf_source_from_ord(GET_CLK_SOURCE_ORD(clk_lf)));
+	cy_en_clklf_in_sources_t clklf_source =
+		_get_clklf_source_from_ord(GET_CLK_SOURCE_ORD(clk_lf));
+
+#if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_wco))
+	if (clklf_source == CY_SYSCLK_CLKLF_IN_WCO && !Cy_SysClk_WcoOkay()) {
+		Cy_SysClk_IloEnable();
+		clklf_source = CY_SYSCLK_CLKLF_IN_ILO;
+	}
+#endif
+	Cy_SysClk_ClkLfSetSource(clklf_source);
 #endif
 
 	return (int)rslt;

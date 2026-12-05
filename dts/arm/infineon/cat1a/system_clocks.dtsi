@@ -15,6 +15,30 @@
 			status = "okay";
 		};
 
+		/* wco: 32.768 kHz watch crystal oscillator, pins P0.0 and P0.1 */
+		clk_wco: clk_wco {
+			#clock-cells = <0>;
+			compatible = "fixed-clock";
+			clock-frequency = <32768>;
+			status = "disabled";
+		};
+
+		/* ilo */
+		clk_ilo: clk_ilo {
+			#clock-cells = <0>;
+			compatible = "fixed-clock";
+			clock-frequency = <32000>;
+			status = "disabled";
+		};
+
+		/* clk_lf: low-frequency clock, which the RTC uses through clk_bak */
+		clk_lf: clk_lf {
+			#clock-cells = <0>;
+			compatible = "fixed-factor-clock";
+			clocks = <&clk_ilo>;
+			status = "disabled";
+		};
+
 		/* path mux0 */
 		path_mux0: path_mux0 {
 			#clock-cells = <0>;

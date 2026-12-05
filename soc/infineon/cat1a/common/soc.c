@@ -13,6 +13,7 @@
 #include <zephyr/init.h>
 #include <zephyr/kernel.h>
 #include <cy_sysint.h>
+#include <cy_syspm.h>
 
 cy_en_sysint_status_t Cy_SysInt_Init(const cy_stc_sysint_t *config, cy_israddress userIsr)
 {
@@ -58,4 +59,16 @@ void soc_early_init_hook(void)
 {
 	/* Initializes the system */
 	SystemInit();
+
+	/* After a wakeup from Hibernate the I/O cells keep the state frozen at
+	 * entry until they are released.
+	 */
+	if (Cy_SysPm_GetIoFreezeStatus()) {
+		Cy_SysPm_IoUnfreeze();
+	}
+
+	/* Hibernate wakeup sources are retained across resets; drivers arm them again. */
+	Cy_SysPm_ClearHibernateWakeupSource(CY_SYSPM_HIBERNATE_RTC_ALARM | CY_SYSPM_HIBERNATE_WDT |
+					    CY_SYSPM_HIBERNATE_PIN0_HIGH |
+					    CY_SYSPM_HIBERNATE_PIN1_HIGH);
 }

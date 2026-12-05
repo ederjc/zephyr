@@ -10,5 +10,6 @@ supported:
   - bluetooth
   - gpio
   - uart
+  - rtc
   - watchdog
 vendor: infineon
