@@ -17,6 +17,8 @@ config SOC_FAMILY_PSOC6
 	select USE_INFINEON_LEGACY_HAL
 	select SOC_EARLY_INIT_HOOK
 	select HAS_POWEROFF
+	# sys_poweroff() stops the WDT before Hibernate.
+	select USE_INFINEON_WDT if POWEROFF
 
 config SOC_FAMILY_PSOC6_LEGACY
 	select ARM
