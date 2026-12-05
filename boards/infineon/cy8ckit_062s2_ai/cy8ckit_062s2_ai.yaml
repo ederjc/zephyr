@@ -11,5 +11,7 @@ supported:
   - gpio
   - uart
   - rtc
+  - usbd
+  - usb_device
   - watchdog
 vendor: infineon
