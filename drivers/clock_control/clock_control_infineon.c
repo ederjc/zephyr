@@ -597,6 +597,20 @@ static int clock_control_infineon_cat1_init(const struct device *dev)
 	return 0;
 #endif
 
+#ifdef CONFIG_SOC_FAMILY_INFINEON_CAT1A
+	/* A bootloader such as MCUboot can hand over with the FLL still driving
+	 * CLK_HF0. Setting the path mux below makes the HAL derive the flash
+	 * wait states from the IMO frequency while the FLL keeps the core fast,
+	 * which corrupts flash reads. Return to the reset clock state first,
+	 * using worst-case wait states while switching.
+	 */
+	if (Cy_SysClk_FllIsEnabled()) {
+		Cy_SysLib_SetWaitStates(false, 150);
+		(void)Cy_SysClk_FllDisable();
+		SystemCoreClockUpdate();
+	}
+#endif
+
 	/* Configure IMO */
 #if DT_NODE_HAS_STATUS_OKAY(DT_NODELABEL(clk_imo))
 	clock_obj = &clock_info_table[INFINEON_CAT1_CLOCK_IMO].obj.cyhal_clock;
