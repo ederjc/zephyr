@@ -14,8 +14,7 @@ import github
 DNM_LABELS = ["DNM", "DNM (manifest)", "TSC", "Architecture Review", "dev-review"]
 
 
-def print_rate_limit(gh, org):
-    response = gh.get_organization(org)
+def print_rate_limit(response):
     for header, value in response.raw_headers.items():
         if header.startswith("x-ratelimit"):
             print(f"{header}: {value}")
@@ -29,7 +28,7 @@ def parse_args(argv):
     )
 
     parser.add_argument("-p", "--pull-request", required=True, type=int, help="The PR number")
-    parser.add_argument("-o", "--org", default="zephyrproject-rtos", help="Github organization")
+    parser.add_argument("-o", "--org", default="zephyrproject-rtos", help="Github repository owner")
     parser.add_argument("-r", "--repo", default="zephyr", help="Github repository")
 
     return parser.parse_args(argv)
@@ -41,6 +40,13 @@ WAIT_FOR_DELAY_S = 60
 
 def workflow_delay(repo, pr):
     print(f"PR is at {pr.head.sha}")
+    enabled = {workflow.name for workflow in repo.get_workflows() if workflow.state == "active"}
+    required = WAIT_FOR_WORKFLOWS.intersection(enabled)
+    skipped = WAIT_FOR_WORKFLOWS.difference(required)
+    if skipped:
+        print(f"Not waiting for disabled or absent workflows: {', '.join(sorted(skipped))}")
+    if not required:
+        return
 
     while True:
         runs = repo.get_workflow_runs(head_sha=pr.head.sha)
@@ -51,7 +57,7 @@ def workflow_delay(repo, pr):
             if run.status == "completed":
                 completed.add(run.name)
 
-        if WAIT_FOR_WORKFLOWS.issubset(completed):
+        if required.issubset(completed):
             return
 
         ts = datetime.datetime.now()
@@ -65,9 +71,8 @@ def main(argv):
     auth = github.Auth.Token(os.environ.get('GITHUB_TOKEN', None))
     gh = github.Github(auth=auth)
 
-    print_rate_limit(gh, args.org)
-
     repo = gh.get_repo(f"{args.org}/{args.repo}")
+    print_rate_limit(repo)
     pr = repo.get_pull(args.pull_request)
 
     workflow_delay(repo, pr)
