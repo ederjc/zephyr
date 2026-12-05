@@ -366,6 +366,30 @@ static int gpio_ifx_pin_interrupt_configure(const struct device *dev, gpio_pin_t
 	if ((trig & GPIO_INT_WAKEUP) != 0) {
 		return gpio_ifx_hibernate_wakeup_configure(base, pin, mode, trig);
 	}
+#endif
+
+	if (mode != GPIO_INT_MODE_DISABLED) {
+		if (mode != GPIO_INT_MODE_EDGE) {
+			return -ENOTSUP;
+		}
+
+		switch (trig) {
+		case GPIO_INT_TRIG_LOW:
+			trig_pdl = CY_GPIO_INTR_FALLING;
+			break;
+		case GPIO_INT_TRIG_HIGH:
+			trig_pdl = CY_GPIO_INTR_RISING;
+			break;
+		case GPIO_INT_TRIG_BOTH:
+			trig_pdl = CY_GPIO_INTR_BOTH;
+			break;
+		default:
+			return -ENOTSUP;
+		}
+	}
+
+#ifdef GPIO_IFX_HIBERNATE_WAKEUP
+	/* Only an accepted request replaces an armed Hibernate wakeup. */
 	gpio_ifx_hibernate_wakeup_disarm(base, pin);
 #endif
 
@@ -373,24 +397,6 @@ static int gpio_ifx_pin_interrupt_configure(const struct device *dev, gpio_pin_t
 		Cy_GPIO_SetInterruptEdge(base, pin, CY_GPIO_INTR_DISABLE);
 		Cy_GPIO_ClearInterrupt(base, pin);
 		return 0;
-	}
-
-	if (mode != GPIO_INT_MODE_EDGE) {
-		return -ENOTSUP;
-	}
-
-	switch (trig) {
-	case GPIO_INT_TRIG_LOW:
-		trig_pdl = CY_GPIO_INTR_FALLING;
-		break;
-	case GPIO_INT_TRIG_HIGH:
-		trig_pdl = CY_GPIO_INTR_RISING;
-		break;
-	case GPIO_INT_TRIG_BOTH:
-		trig_pdl = CY_GPIO_INTR_BOTH;
-		break;
-	default:
-		return -ENOTSUP;
 	}
 
 	Cy_GPIO_SetInterruptEdge(base, pin, trig_pdl);

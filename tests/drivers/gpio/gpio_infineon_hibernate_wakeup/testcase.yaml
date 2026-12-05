@@ -1,0 +1,13 @@
+common:
+  tags:
+    - drivers
+    - gpio
+  depends_on: gpio
+  harness: ztest
+  platform_allow:
+    - cy8ckit_062s2_ai
+  integration_platforms:
+    - cy8ckit_062s2_ai
+tests:
+  drivers.gpio.infineon_hibernate_wakeup:
+    filter: CONFIG_SOC_DIE_PSOC6_02
