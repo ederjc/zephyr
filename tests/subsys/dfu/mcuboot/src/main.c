@@ -15,12 +15,31 @@
 #define SLOT0_PARTITION_ID	PARTITION_ID(SLOT0_PARTITION)
 #define SLOT1_PARTITION_ID	PARTITION_ID(SLOT1_PARTITION)
 
-#define BOOT_MAGIC_VAL_W0 0xf395c277
-#define BOOT_MAGIC_VAL_W1 0x7fefd260
-#define BOOT_MAGIC_VAL_W2 0x0f505235
-#define BOOT_MAGIC_VAL_W3 0x8079b62c
-#define BOOT_MAGIC_VALUES {BOOT_MAGIC_VAL_W0, BOOT_MAGIC_VAL_W1,\
-			   BOOT_MAGIC_VAL_W2, BOOT_MAGIC_VAL_W3 }
+/*
+ * The trailer magic MCUboot's bootutil_public.c writes: the legacy value for
+ * 8-byte alignment, otherwise the alignment as a native uint16_t followed by
+ * the 14-byte magic.
+ */
+static void test_boot_magic(uint8_t magic[BOOT_MAGIC_SZ])
+{
+#if BOOT_MAX_ALIGN == 8
+	static const uint8_t legacy[BOOT_MAGIC_SZ] = {
+		0x77, 0xc2, 0x95, 0xf3, 0x60, 0xd2, 0xef, 0x7f,
+		0x35, 0x52, 0x50, 0x0f, 0x2c, 0xb6, 0x79, 0x80
+	};
+
+	memcpy(magic, legacy, BOOT_MAGIC_SZ);
+#else
+	static const uint8_t aligned[BOOT_MAGIC_SZ - sizeof(uint16_t)] = {
+		0x2d, 0xe1, 0x5d, 0x29, 0x41, 0x0b, 0x8d, 0x77,
+		0x67, 0x9c, 0x11, 0x0f, 0x1f, 0x8a
+	};
+	const uint16_t align = BOOT_MAX_ALIGN;
+
+	memcpy(magic, &align, sizeof(align));
+	memcpy(magic + sizeof(align), aligned, sizeof(aligned));
+#endif
+}
 
 static off_t test_image_ok_offset(const struct flash_area *fa)
 {
@@ -68,15 +87,12 @@ ZTEST(mcuboot_interface, test_bank_erase)
 ZTEST(mcuboot_interface, test_request_upgrade)
 {
 	const struct flash_area *fa;
-	const uint32_t magic[4] = {
-		BOOT_MAGIC_VAL_W0,
-		BOOT_MAGIC_VAL_W1,
-		BOOT_MAGIC_VAL_W2,
-		BOOT_MAGIC_VAL_W3
-	};
-	uint32_t readout[ARRAY_SIZE(magic)];
+	uint8_t magic[BOOT_MAGIC_SZ];
+	uint8_t readout[BOOT_MAGIC_SZ];
 	uint8_t flag[BOOT_MAX_ALIGN];
 	int ret;
+
+	test_boot_magic(magic);
 
 	ret = flash_area_open(SLOT1_PARTITION_ID, &fa);
 	if (ret) {
@@ -108,12 +124,13 @@ ZTEST(mcuboot_interface, test_request_upgrade)
 
 ZTEST(mcuboot_interface, test_write_confirm)
 {
-	const uint32_t img_magic[4] = BOOT_MAGIC_VALUES;
-	uint32_t readout[ARRAY_SIZE(img_magic)];
+	uint8_t img_magic[BOOT_MAGIC_SZ];
+	uint8_t readout[BOOT_MAGIC_SZ];
 	uint8_t flag[BOOT_MAX_ALIGN];
 	const struct flash_area *fa;
 	int ret;
 
+	test_boot_magic(img_magic);
 	flag[0] = 0x01;
 	memset(&flag[1], 0xff, sizeof(flag) - 1);
 
@@ -161,11 +178,10 @@ ZTEST(mcuboot_interface, test_write_confirm)
 	ret = boot_write_img_confirmed();
 	zassert(ret == 0, "pass", "fail (%d)", ret);
 
-	ret = flash_area_read(fa, test_image_ok_offset(fa), readout,
-			      sizeof(readout[0]));
+	ret = flash_area_read(fa, test_image_ok_offset(fa), readout, 1);
 	zassert_true(ret == 0, "Read from flash");
 
-	zassert_equal(1, readout[0] & 0xff, "confirmation error");
+	zassert_equal(1, readout[0], "confirmation error");
 }
 
 ZTEST(mcuboot_interface, test_trailer_status_offset_uses_aligned_magic)
